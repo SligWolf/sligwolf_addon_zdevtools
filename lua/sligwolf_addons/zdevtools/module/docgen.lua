@@ -19,103 +19,54 @@ if SERVER then
 	LIBNet.AddNetworkString("zdevtools_docgen_serverdata")
 end
 
-local function FilterSubHelpList(subHelplist, addonnames, tablename, tableout)
+local function FilterSubHelpList(subHelplist, selectedAddons, tablename, tableout)
 	if not subHelplist then
 		return
 	end
 
 	for _, helpItem in ipairs(subHelplist) do
 		local cmdName = helpItem.name
+		local addonname = helpItem.addonname
 
-		local addon = nil
-
-		for _, addonname in ipairs(addonnames) do
-			if string.find(cmdName, "_" .. addonname .. "_", 1, true) then
-				addon = addonname
-				break
-			end
-		end
-
-		if not addon then
+		if not selectedAddons[addonname] then
 			continue
 		end
 
-		local addonResult = tableout[addon] or {}
-		tableout[addon] = addonResult
+		local addonResult = tableout[addonname] or {}
+		tableout[addonname] = addonResult
 
 		local addonSubResult = addonResult[tablename] or {}
 		addonResult[tablename] = addonSubResult
 
-		local helpObj = helpItem.help
+		local parameters = helpItem.parameters
+
+		parameters.hasMinMax = parameters.min or parameters.max or false
+		parameters.hasOptions = parameters.options and not table.IsEmpty(parameters.options)
+		parameters.hasHelpSyntax = parameters.helpSyntax and not table.IsEmpty(parameters.helpSyntax)
+
+		if parameters.hasOptions then
+			parameters.options[#parameters.options].last = true
+		end
+
+		local default = parameters.default ~= nil and tostring(parameters.default) or ""
+		local hasDefault = parameters.default ~= nil
+
+		parameters.default = default
+		parameters.hasEmptyDefault = default == ""
+		parameters.hasDefault = hasDefault
 
 		local newHelpItem = {
 			name = cmdName,
-			plaintext = helpObj:GetPlaintext(),
-			parameters = helpItem.parameters,
+			parameters = parameters,
+			addonname = addonname,
 		}
 
 		table.insert(addonSubResult, newHelpItem)
 	end
 end
 
-local function FilterHelpList(helplist, addonnames)
+local function FilterHelpList(helplist, addonfilter)
 	local result = {}
-
-	FilterSubHelpList(helplist.sharedConvars, addonnames, "sharedConvars", result)
-	FilterSubHelpList(helplist.clientConvars, addonnames, "clientConvars", result)
-	FilterSubHelpList(helplist.commands, addonnames, "commands", result)
-
-	return result
-end
-
-local function DeDuplicateSubHelpList(subHelplist, tablename, dedupe, tableout)
-	if not subHelplist then
-		return
-	end
-
-	for addon, addonSubHelplist in pairs(subHelplist) do
-		for _, addonSubHelplistItem in ipairs(addonSubHelplist) do
-			local cmdName = helpItem.name
-
-			if dedupe[cmdName] then
-				continue
-			end
-
-			dedupe[cmdName] = true
-
-			local addonResult = tableout[addon] or {}
-			tableout[addon] = addonResult
-
-			local addonSubResult = addonResult[tablename] or {}
-			addonResult[tablename] = addonSubResult
-
-			table.insert(addonSubResult, helpItem)
-		end
-	end
-end
-
-local function DeDuplicateHelpList(helplistServer, helplistClient)
-	local dedupe = {}
-	local result = {}
-
-	DeDuplicateSubHelpList(helplistServer.sharedConvars, "sharedConvars", dedupe, result)
-	DeDuplicateSubHelpList(helplistClient.sharedConvars, "sharedConvars", dedupe, result)
-
-	DeDuplicateSubHelpList(helplistServer.clientConvars, "clientConvars", dedupe, result)
-	DeDuplicateSubHelpList(helplistClient.clientConvars, "clientConvars", dedupe, result)
-
-	DeDuplicateSubHelpList(helplistServer.commands, "commands", dedupe, result)
-	DeDuplicateSubHelpList(helplistClient.commands, "commands", dedupe, result)
-
-	return result
-end
-
-local function RunDocGeneratorCmd(ply, cmd, args)
-	local addonfilter = string.lower(string.Trim(tostring(args[1] or "")))
-
-	if addonfilter == "" or addonfilter == "all" then
-		addonfilter = "*"
-	end
 
 	local addons = SligWolf_Addons.GetAddonsSorted()
 	local selectedAddons = {}
@@ -127,15 +78,68 @@ local function RunDocGeneratorCmd(ply, cmd, args)
 			continue
 		end
 
-		table.insert(selectedAddons, addonname)
+		selectedAddons[addonname] = addonname
+	end
+
+	FilterSubHelpList(helplist.sharedConvars, selectedAddons, "sharedConvars", result)
+	FilterSubHelpList(helplist.clientConvars, selectedAddons, "clientConvars", result)
+	FilterSubHelpList(helplist.commands, selectedAddons, "commands", result)
+
+	return result
+end
+
+local function DeDuplicateSubHelpList(subHelplist, tablename, dedupe, tableout)
+	if not subHelplist then
+		return
+	end
+
+	for _, helpItem in ipairs(subHelplist) do
+		local cmdName = helpItem.name
+
+		if dedupe[cmdName] then
+			continue
+		end
+
+		dedupe[cmdName] = true
+
+		local subResult = tableout[tablename] or {}
+		tableout[tablename] = subResult
+
+		table.insert(subResult, helpItem)
+	end
+end
+
+local function DeDuplicateHelpList(helplistServer, helplistClient)
+	local dedupe = {}
+	local result = {}
+
+	if helplistServer then
+		DeDuplicateSubHelpList(helplistServer.sharedConvars, "sharedConvars", dedupe, result)
+		DeDuplicateSubHelpList(helplistServer.clientConvars, "clientConvars", dedupe, result)
+		DeDuplicateSubHelpList(helplistServer.commands, "commands", dedupe, result)
+	end
+
+	if helplistClient then
+		DeDuplicateSubHelpList(helplistClient.sharedConvars, "sharedConvars", dedupe, result)
+		DeDuplicateSubHelpList(helplistClient.clientConvars, "clientConvars", dedupe, result)
+		DeDuplicateSubHelpList(helplistClient.commands, "commands", dedupe, result)
+	end
+
+	return result
+end
+
+local function RunDocGeneratorCmd(ply, cmd, args)
+	local addonfilter = string.lower(string.Trim(tostring(args[1] or "")))
+
+	if addonfilter == "" or addonfilter == "all" then
+		addonfilter = "*"
 	end
 
 	local helplist = LIBConvar.GetCommandHelpList()
-
-	local filteredHelpListServer = FilterHelpList(helplist, selectedAddons)
+	local filteredHelpListServer = FilterHelpList(helplist, addonfilter)
 
 	LIBNet.Start("zdevtools_docgen_serverdata")
-		LIBNet.WriteTable(selectedAddons)
+		net.WriteString(addonfilter)
 		LIBNet.WriteTable(filteredHelpListServer)
 	LIBNet.Send(ply)
 end
@@ -147,7 +151,9 @@ LIBConvar.AddCommand("dev_sligwolf_zdevtools_docgen_generate", {
 	callback = RunDocGeneratorCmd,
 
 	help = "Generate Addon documentations.",
-	helpSyntax = "[<addon wildcard|*>]",
+	helpSyntax = {
+		"[<addon wildcard|*>]",
+	}
 })
 
 if CLIENT then
@@ -169,12 +175,14 @@ if CLIENT then
 		return template
 	end
 
-	local function GenerateHelpText(templateName, template, addonname, data)
-		local generated = LIBMustache.Render(template, data)
+	local function GenerateHelpText(templateName, template, addonname, data, partials)
+		LIBMustache.ClearCache()
+
+		local generated = LIBMustache.Render(template, data, partials)
 
 		generated = LIBString.NormalizeNewlines(generated, "\r\n")
 
-		local fileNameGenerated = LIBFile.Join("docgen", addonname, templateName)
+		local fileNameGenerated = LIBFile.Join("docgen", templateName)
 		local fileNameGeneratedAbsolute = LIBFile.GetAbsolutePath(fileNameGenerated, SLIGWOLF_ADDON, LIBFile.REALM_DATA_STATIC)
 		local success = LIBFile.Write(fileNameGenerated, generated, SLIGWOLF_ADDON)
 
@@ -186,29 +194,78 @@ if CLIENT then
 	end
 
 	LIBNet.Receive("zdevtools_docgen_serverdata", function(len)
-		local selectedAddons = LIBNet.ReadTable()
+		local addonfilter = net.ReadString()
 		local filteredHelpListServer = LIBNet.ReadTable()
 
 		local helplist = LIBConvar.GetCommandHelpList()
-		local filteredHelpListClient = FilterHelpList(helplist, selectedAddons)
+		local filteredHelpListClient = FilterHelpList(helplist, addonfilter)
 
-		local filteredHelp = DeDuplicateHelpList(filteredHelpListServer, filteredHelpListClient)
-		local template = ReadTemplate("workshop-template.txt")
+		local template = ReadTemplate("workshop/template.mst.txt")
+		local partialConsoleItem = ReadTemplate("workshop/partials/console-item.mst.txt")
 
-		for _, addonname in ipairs(selectedAddons) do
-			local filteredAddonHelp = filteredHelp[addonname]
-			if not filteredAddonHelp then
+		local addons = {}
+
+		for addonname, _ in pairs(filteredHelpListServer) do
+			addons[addonname] = addonname
+		end
+
+		for addonname, _ in pairs(filteredHelpListClient) do
+			addons[addonname] = addonname
+		end
+
+		for _, addonname in pairs(addons) do
+			local filteredAddonHelpServer = filteredHelpListServer[addonname]
+			local filteredAddonHelpClient = filteredHelpListClient[addonname]
+
+			local filteredAddonHelp = DeDuplicateHelpList(filteredAddonHelpServer, filteredAddonHelpClient)
+
+			if not filteredAddonHelp or table.IsEmpty(filteredAddonHelp) then
 				continue
 			end
 
+			local console = {
+				sharedConvars = filteredAddonHelp.sharedConvars,
+				clientConvars = filteredAddonHelp.clientConvars,
+				commands = filteredAddonHelp.commands,
+				hasSharedConvars = filteredAddonHelp.sharedConvars and not table.IsEmpty(filteredAddonHelp.sharedConvars),
+				hasClientConvars = filteredAddonHelp.clientConvars and not table.IsEmpty(filteredAddonHelp.clientConvars),
+				hasCommands = filteredAddonHelp.commands and not table.IsEmpty(filteredAddonHelp.commands),
+			}
+
 			local data = {
 				addonname = addonname,
-				consoleHelp = filteredAddonHelp,
+				console = console,
+				nbsp = function(txt, rdr)
+					local count = tonumber(rdr(txt)) or 1
+					return string.rep("\xC2\xA0", count)
+				end,
+				stripIndent = function(txt, rdr)
+					local rendered = rdr(txt)
+
+					rendered = rendered:gsub("^[ \t]+", ""):gsub("\n[ \t]+", "\n") -- leading spaces
+					rendered = rendered:gsub("[ \t]+(\r?\n)", "%1"):gsub("[ \t]+$", "") -- trailing spaces
+
+					return rendered
+				end,
+				bbNoparse = function(txt, rdr)
+					local rendered = rdr(txt)
+
+					if not string.find(rendered, "[%[%]]") then
+						return rendered
+					end
+
+					rendered = string.format("[noparse]%s[/noparse]", rendered)
+					return rendered
+				end,
 			}
 
 			data.test = util.TableToJSON(data, true)
 
-			GenerateHelpText("workshop.txt", template, addonname, data)
+			local partials = {
+				partialConsoleItem = partialConsoleItem
+			}
+
+			GenerateHelpText("workshop/" .. addonname .. ".txt", template, addonname, data, partials)
 		end
 	end)
 end

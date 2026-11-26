@@ -44,7 +44,8 @@ local params = {
 }
 
 local paramsAlias = table.Copy(params)
-paramsAlias.help = "Reloads the current map. Alias of \x04'dev_sligwolf_zdevtools_restart_server'\x03.",
+paramsAlias.help = "Reloads the current map. Alias of \x04'dev_sligwolf_zdevtools_restart_server'\x03."
+paramsAlias.addon = SLIGWOLF_ADDON
 
 LIBConvar.AddCommand("dev_sligwolf_zdevtools_restart_server", params)
 

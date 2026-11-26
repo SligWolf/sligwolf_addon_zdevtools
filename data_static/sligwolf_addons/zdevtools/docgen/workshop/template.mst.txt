@@ -1,0 +1,29 @@
+{{#stripIndent}}
+[h2][u]Console command:[/u][/h2]
+{{#console.hasSharedConvars}}
+	[h3]ConVars:[/h3]
+	[list]
+		{{#console.sharedConvars}}
+			[*]{{> partialConsoleItem}}
+		{{/console.sharedConvars}}
+	[/list]
+{{/console.hasSharedConvars}}
+
+{{#console.hasClientConvars}}
+	[h3]Client ConVars:[/h3]
+	[list]
+		{{#console.clientConvars}}
+			[*]{{> partialConsoleItem}}
+		{{/console.clientConvars}}
+	[/list]
+{{/console.hasClientConvars}}
+
+{{#console.hasCommands}}
+	[h3]ConCommands:[/h3]
+	[list]
+		{{#console.commands}}
+			[*]{{> partialConsoleItem}}
+		{{/console.commands}}
+	[/list]
+{{/console.hasCommands}}
+{{/stripIndent}}

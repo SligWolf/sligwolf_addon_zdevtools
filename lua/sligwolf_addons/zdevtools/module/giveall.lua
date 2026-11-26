@@ -228,7 +228,10 @@ LIBConvar.AddCommand("dev_sligwolf_zdevtools_giveall", {
 	role = SLIGWOLF_ADDON.ROLE_DEVELOPER_PLAYER,
 	callback = giveAllCmd,
 	help = "Give the player all weapons and/or ammo.",
-	helpSyntax = "{weapons|ammo} [<ammo count>]",
+	helpSyntax = {
+		"{weapons|ammo}",
+		"{weapons|ammo} [<ammo count>]",
+	},
 })
 
 return true

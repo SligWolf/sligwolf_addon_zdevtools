@@ -188,7 +188,9 @@ if SERVER then
 		end,
 
 		help = "Show SW-Names of all SligWolf Addons entities for 60 secounds. This requires \x04'developer 1'\x03 or above.",
-		helpSyntax = "[all] [console]",
+		helpSyntax = {
+			"[all] [console]",
+		},
 	})
 end
 

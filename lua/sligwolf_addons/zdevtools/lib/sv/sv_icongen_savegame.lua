@@ -160,7 +160,7 @@ function LIB.LoadSaveGame(savegame, callback)
 		return
 	end
 
-	local saveData = util.Decompress(saveDataCompressed, 16 * 1024 ^ 2) or ""
+	local saveData = util.Decompress(saveDataCompressed, 16 * 1024 * 1024) or ""
 	if saveData == "" then
 		local err = string.format("Savegame file '%s' is malformed.", absolutePath)
 		callback(false, err)

@@ -252,7 +252,13 @@ if SERVER then
 		end,
 
 		help = "Starts entity icon generator process. Cleans up map.",
-		helpSyntax = "[<spawnname wildcard|*>] [<themename wildcard|*>] [<start index>] [<max items>]",
+		helpSyntax = {
+			"[<spawnname wildcard|*>]",
+			"[<spawnname wildcard|*>] [<themename wildcard|*>]",
+			"[<spawnname wildcard|*>] [<themename wildcard|*>] [<start index>]",
+			"[<spawnname wildcard|*>] [<themename wildcard|*>] [<start index>] [<max items>]",
+			"* * [<start index>] [<max items>]",
+		},
 	})
 
 	LIBConvar.AddCommand("dev_sligwolf_zdevtools_icongen_spawn", {
@@ -264,7 +270,12 @@ if SERVER then
 		end,
 
 		help = "Spawns a single entity icon generator setup. Cleans up map.",
-		helpSyntax = "[<spawnname wildcard|*>] [<themename wildcard|*>] [<start index>]",
+		helpSyntax = {
+			"[<spawnname wildcard|*>]",
+			"[<spawnname wildcard|*>] [<themename wildcard|*>]",
+			"[<spawnname wildcard|*>] [<themename wildcard|*>] [<start index>]",
+			"* * [<start index>]",
+		},
 	})
 
 	LIBConvar.AddCommand("dev_sligwolf_zdevtools_icongen_cleanup", {
@@ -318,7 +329,10 @@ if SERVER then
 		end,
 
 		help = "Loads a save game as like as the entity icon generator would. useful for review and testing.",
-		helpSyntax = "{none|<savename>}",
+		helpSyntax = {
+			"none",
+			"<savename>",
+		},
 	})
 end
 

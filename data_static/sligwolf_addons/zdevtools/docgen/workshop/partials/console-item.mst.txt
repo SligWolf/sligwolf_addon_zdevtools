@@ -1,0 +1,28 @@
+[b]{{name}}[/b]
+{{{parameters.innerHelp}}}
+{{#parameters.roleTitle}}
+	{{#nbsp}}2{{/nbsp}}[i]{{#bbNoparse}}{{{parameters.roleTitle}}}{{/bbNoparse}}[/i]
+{{/parameters.roleTitle}}
+{{#parameters.hasMinMax}}
+	{{#parameters.min}}{{#nbsp}}2{{/nbsp}}{{#bbNoparse}}Min: {{{parameters.min}}}{{/bbNoparse}}{{/parameters.min}}
+	{{#parameters.max}}{{#nbsp}}2{{/nbsp}}{{#bbNoparse}}Max: {{{parameters.max}}}{{/bbNoparse}}{{/parameters.max}}
+{{/parameters.hasMinMax}}
+{{#parameters.hasOptions}}
+	{{#nbsp}}2{{/nbsp}}Options:
+	[list]
+	{{#parameters.options}}
+		[*]{{#bbNoparse}}{{{value}}} = {{{name}}}{{/bbNoparse}}
+	{{/parameters.options}}
+	[/list]
+{{/parameters.hasOptions}}
+{{#parameters.hasDefault}}
+	{{#nbsp}}2{{/nbsp}}Default: {{^parameters.hasEmptyDefault}}{{#bbNoparse}}{{{parameters.default}}}{{/bbNoparse}}{{/parameters.hasEmptyDefault}}{{#parameters.hasEmptyDefault}}[i](empty)[/i]{{/parameters.hasEmptyDefault}}
+{{/parameters.hasDefault}}
+{{#parameters.hasHelpSyntax}}
+	{{#nbsp}}2{{/nbsp}}Syntax:
+	[list]
+	{{#parameters.helpSyntax}}
+		[*]{{name}} [i]{{#bbNoparse}}{{{.}}}{{/bbNoparse}}[/i]
+	{{/parameters.helpSyntax}}
+	[/list]
+{{/parameters.hasHelpSyntax}}
