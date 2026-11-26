@@ -28,7 +28,9 @@ LIBConvar.AddConvar("dev_sligwolf_zdevtools_developers", {
 	default = "",
 	flags = cvarFlags,
 	help = "\x06(DANGEROUS, do not use in production!)\x03 Space separated list of player names to be considered as 'SW Addons'-developer. \x06(Can run server code, via Luapad!)\x03 This is useful for \x04'-multirun'\x03 session testing. This is not saved to config.",
-	helpSyntax = "[<playername 1>] [<playername 2>] ... [<playername N>]",
+	helpSyntax = {
+		"[<playername 1>] [<playername 2>] ... [<playername N>]",
+	},
 })
 
 SLIGWOLF_ADDON.Developer = nil
@@ -73,39 +75,6 @@ LIBConvar.AddCommandRole(SLIGWOLF_ADDON.ROLE_DEVELOPER_PLAYER, {
 	end,
 })
 
--- Matches player names to their name variations when they are joined as a -multirun session.
-local function matchPlayerNameMultirunVariations(playerName, searchName)
-	playerName = string.lower(string.Trim(playerName))
-	searchName = string.lower(string.Trim(searchName))
-
-	if playerName == "" then
-		return false
-	end
-
-	if searchName == "" then
-		return false
-	end
-
-	local escapedSearch = string.PatternSafe(searchName)
-	local pattern = "^%(?%d*%)?%s*" .. escapedSearch .. "%s*%(?%d*%)?$"
-
-	-- Using steam id does not work for multirun instances, so match the player's nicknames.
-	-- Matches player names and their multirun variations, case-insensitive. Example for SligWolf:
-	--  SligWolf,
-	--	SligWolf(1),
-	--	SligWolf (1),
-	--	(1)SligWolf,
-	--	(1) SligWolf,
-	--	(1)SligWolf(1),
-	--	(1) SligWolf (1),
-
-	if string.match(playerName, pattern) then
-		return true
-	end
-
-	return false
-end
-
 -- Check if the player is a developer.
 function SLIGWOLF_ADDON:IsValidDeveloperPlayer(ply)
 	if CLIENT and ply == nil then
@@ -138,9 +107,18 @@ function SLIGWOLF_ADDON:IsValidDeveloperPlayer(ply)
 	end
 
 	local playerName = string.lower(string.Trim(ply:Nick()))
+	if playerName == "" then
+		return false
+	end
 
 	for key, developerName in ipairs(developerNames) do
-		if matchPlayerNameMultirunVariations(playerName, developerName) then
+		developerName = string.lower(string.Trim(developerName))
+
+		if developerName == "" then
+			continue
+		end
+
+		if developerName == playerName then
 			return true
 		end
 	end
