@@ -1,5 +1,5 @@
 {{#stripIndent}}
-[h2][u]Console command:[/u][/h2]
+[h2][u]Console help:[/u][/h2]
 {{#console.hasSharedConvars}}
 	[h3]ConVars:[/h3]
 	[list]
